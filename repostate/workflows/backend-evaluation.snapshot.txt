@@ -1,0 +1,20 @@
+# Transition snapshot for mlx-serve (cluster: engineering)
+initial: baseline_pinned
+
+[awaiting_promotion_auth]
+  CANCEL_PROMOTION: -> done
+  PROMOTION_APPROVED: [has_approval_receipt] -> done | -> awaiting_promotion_auth
+[baseline_pinned]
+  ISOLATED_SERVER_READY: -> evaluating / record_context
+  PAUSE: -> paused / record_context
+[done] [terminal]
+  NEW_EVAL: -> baseline_pinned / clear_runtime_context
+[evaluating]
+  PAUSE: -> paused / record_context
+  ROLLBACK: -> baseline_pinned
+  SEQUENTIAL_CHECKS_PASSED: -> results_recorded / record_context
+[paused]
+  RESUME: -> baseline_pinned
+[results_recorded]
+  KEEP_CURRENT_BACKEND: -> done
+  REQUEST_PROMOTION: -> awaiting_promotion_auth / record_context

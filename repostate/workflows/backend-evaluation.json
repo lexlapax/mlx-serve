@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "about": "Sub-workflow for evaluating a model/server/client candidate in mlx-serve: pin snapshot & deps -> stop conflicting 64 GiB server & run isolated candidate -> run sequential check_*.py suite -> record measured results & caveats -> explicit operator approval before host-service promotion.",
+  "guards": {
+    "default_approval_scope": "deploy"
+  },
+  "initial": "baseline_pinned",
+  "states": {
+    "baseline_pinned": {
+      "read": [
+        "model.json",
+        "README.md",
+        "PLAN.md"
+      ],
+      "on": {
+        "ISOLATED_SERVER_READY": { "target": "evaluating", "actions": ["record_context"] },
+        "PAUSE": { "target": "paused", "actions": ["record_context"] }
+      }
+    },
+    "evaluating": {
+      "on": {
+        "SEQUENTIAL_CHECKS_PASSED": { "target": "results_recorded", "actions": ["record_context"] },
+        "ROLLBACK": "baseline_pinned",
+        "PAUSE": { "target": "paused", "actions": ["record_context"] }
+      }
+    },
+    "results_recorded": {
+      "on": {
+        "REQUEST_PROMOTION": { "target": "awaiting_promotion_auth", "actions": ["record_context"] },
+        "KEEP_CURRENT_BACKEND": "done"
+      }
+    },
+    "awaiting_promotion_auth": {
+      "pause": true,
+      "on": {
+        "PROMOTION_APPROVED": [
+          { "guard": "has_approval_receipt", "target": "done" },
+          { "target": "awaiting_promotion_auth" }
+        ],
+        "CANCEL_PROMOTION": "done"
+      }
+    },
+    "paused": {
+      "pause": true,
+      "on": {
+        "RESUME": "baseline_pinned"
+      }
+    },
+    "done": {
+      "terminal": true,
+      "on": {
+        "NEW_EVAL": { "target": "baseline_pinned", "actions": ["clear_runtime_context"] }
+      }
+    }
+  }
+}

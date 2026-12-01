@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "repo": "mlx-serve",
+  "extends": "cluster:engineering@1",
+  "about": "Workflow statechart for mlx-serve (public Apple Silicon MLX inference and coding-client evaluation repo).",
+  "policy": {
+    "visibility": "public",
+    "privacy": "general",
+    "worktree_required": false,
+    "default_branch": "main",
+    "attribution_scan": true
+  },
+  "guards": {
+    "checks": [
+      "python3 repostate/repostate.py verify"
+    ],
+    "forbidden_public_patterns": [
+      "(?!example\\.ts\\.net)[a-z0-9-]+\\.[a-z0-9-]+\\.ts\\.net",
+      "-----BEGIN (OPENSSH|RSA|EC|PRIVATE) KEY-----"
+    ],
+    "default_approval_scope": "push"
+  },
+  "states": {
+    "unstarted": {
+      "read": [
+        "AGENTS.md",
+        "repostate/context-map.md",
+        "README.md",
+        "PLAN.md"
+      ]
+    }
+  }
+}
